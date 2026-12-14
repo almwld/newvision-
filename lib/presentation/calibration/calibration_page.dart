@@ -39,7 +39,7 @@ class _CalibrationPageState extends State<CalibrationPage> {
     });
 
     try {
-      await _platform.startCamera();
+      await _platform.startCamera(calibration: true);
       await _captureTarget();
     } catch (error) {
       await _platform.stopCamera().catchError((_) {});
