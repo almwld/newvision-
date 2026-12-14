@@ -266,7 +266,9 @@ class TrackingForegroundService : LifecycleService() {
             cameraStarted = true
             cameraController?.start()
         }
-        return Service.START_STICKY
+        // Calibration is an interactive, foreground-only session. If the
+        // process is reclaimed, do not restart the camera without the target UI.
+        return if (calibrationMode) Service.START_NOT_STICKY else Service.START_STICKY
     }
 
     private fun isAccessibilityEnabled(): Boolean {
