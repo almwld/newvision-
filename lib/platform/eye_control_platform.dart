@@ -6,7 +6,11 @@ class EyeControlPlatform {
 
   final MethodChannel _channel;
 
-  Future<void> startCamera() => _channel.invokeMethod<void>('camera.start');
+  Future<void> startCamera({bool calibration = false}) =>
+      _channel.invokeMethod<void>(
+        'camera.start',
+        <String, bool>{'calibration': calibration},
+      );
   Future<void> stopCamera() => _channel.invokeMethod<void>('camera.stop');
 
   Future<void> requestOverlayPermission() =>
