@@ -11,9 +11,18 @@ class FloatingButtonReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             FloatingButtonService.ACTION_TOGGLE -> {
+                val preferences = context.getSharedPreferences("newvision", Context.MODE_PRIVATE)
                 if (TrackingForegroundService.isRunning) {
+                    preferences.edit()
+                        .putBoolean("tracking_requested", false)
+                        .putBoolean("calibration_mode", false)
+                        .apply()
                     context.stopService(Intent(context, TrackingForegroundService::class.java))
                 } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    preferences.edit()
+                        .putBoolean("tracking_requested", true)
+                        .putBoolean("calibration_mode", false)
+                        .apply()
                     runCatching {
                         ContextCompat.startForegroundService(
                             context,
@@ -25,6 +34,11 @@ class FloatingButtonReceiver : BroadcastReceiver() {
                 }
             }
             FloatingButtonService.ACTION_EMERGENCY -> {
+                context.getSharedPreferences("newvision", Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("tracking_requested", false)
+                    .putBoolean("calibration_mode", false)
+                    .apply()
                 context.stopService(Intent(context, TrackingForegroundService::class.java))
                 context.stopService(Intent(context, OverlayCursorService::class.java))
                 context.stopService(Intent(context, FloatingButtonService::class.java))
