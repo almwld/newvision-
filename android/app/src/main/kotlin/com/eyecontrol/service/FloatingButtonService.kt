@@ -208,8 +208,8 @@ class FloatingButtonService : Service() {
                         }
                     } else {
                         val screenWidth = resources.displayMetrics.widthPixels
-                        p.x = if (p.x > screenWidth / 2) screenWidth - v.width else 0
-                        windowManager.updateViewLayout(v, p)
+                        p.x = if (p.x > screenWidth / 2) screenWidth - windowRoot.width else 0
+                        windowManager.updateViewLayout(windowRoot, p)
                     }
                     return true
                 }
