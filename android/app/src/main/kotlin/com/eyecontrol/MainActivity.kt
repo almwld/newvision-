@@ -340,6 +340,9 @@ class MainActivity : FlutterActivity() {
                     this,
                     Intent(this, com.eyecontrol.service.FloatingButtonService::class.java),
                 )
+                startService(Intent(this, com.eyecontrol.service.OverlayCursorService::class.java))
+            }.onFailure { error ->
+                AppLogger.e("Unable to restore gaze overlays after returning from settings", error)
             }
         }
     }
