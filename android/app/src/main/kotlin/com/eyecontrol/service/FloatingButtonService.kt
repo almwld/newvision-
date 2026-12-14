@@ -141,8 +141,8 @@ class FloatingButtonService : Service() {
         )
 
         params = WindowManager.LayoutParams(
-            (240 * density).toInt(),
-            (size + 300 * density).toInt(),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             else
