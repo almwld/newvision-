@@ -92,8 +92,13 @@ class MainActivity : FlutterActivity() {
                                 result.error("CAMERA_PERMISSION", "Camera permission is required.", null)
                             } else {
                                 // Calibration needs live, uncalibrated eye samples.
-                                // The calibration gate belongs to gaze projection/control,
-                                // not to camera acquisition.
+                                // Keep calibration mode explicit so no dwell/overlay gesture
+                                // can accidentally activate while the user is looking at targets.
+                                val calibrationMode = call.argument<Boolean>("calibration") ?: false
+                                getSharedPreferences("newvision", MODE_PRIVATE)
+                                    .edit()
+                                    .putBoolean("calibration_mode", calibrationMode)
+                                    .apply()
                                 cameraRequested = true
                                 startTrackingService()
                                 result.success(null)
@@ -101,6 +106,10 @@ class MainActivity : FlutterActivity() {
                         }
                         "camera.stop" -> {
                             cameraRequested = false
+                            getSharedPreferences("newvision", MODE_PRIVATE)
+                                .edit()
+                                .putBoolean("calibration_mode", false)
+                                .apply()
                             stopTrackingService()
                             gazeRepository.reset()
                             result.success(null)
@@ -308,8 +317,22 @@ class MainActivity : FlutterActivity() {
 
     override fun onResume() {
         super.onResume()
+        val calibrationMode = getSharedPreferences("newvision", MODE_PRIVATE)
+            .getBoolean("calibration_mode", false)
         if (cameraRequested && !com.eyecontrol.service.TrackingForegroundService.isRunning) {
             startTrackingService()
+        } else if (
+            com.eyecontrol.service.TrackingForegroundService.isRunning &&
+            !calibrationMode &&
+            Settings.canDrawOverlays(this) &&
+            !com.eyecontrol.service.FloatingButtonService.isRunning
+        ) {
+            runCatching {
+                ContextCompat.startForegroundService(
+                    this,
+                    Intent(this, com.eyecontrol.service.FloatingButtonService::class.java),
+                )
+            }
         }
     }
 
