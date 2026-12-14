@@ -80,7 +80,21 @@ class TrackingForegroundService : LifecycleService() {
         cameraController?.start()
         startGazeControlLoop()
         if (android.provider.Settings.canDrawOverlays(this)) {
-            startService(Intent(this, OverlayCursorService::class.java))
+            // Keep the launcher control available even when the user leaves the app.
+            // The cursor and the control button are separate overlays.
+            runCatching {
+                androidx.core.content.ContextCompat.startForegroundService(
+                    this,
+                    Intent(this, FloatingButtonService::class.java),
+                )
+            }.onFailure {
+                com.eyecontrol.core.logging.AppLogger.e("Unable to start floating control", it)
+            }
+            runCatching {
+                startService(Intent(this, OverlayCursorService::class.java))
+            }.onFailure {
+                com.eyecontrol.core.logging.AppLogger.e("Unable to start gaze cursor overlay", it)
+            }
         }
     }
 
