@@ -78,8 +78,12 @@ class TrackingForegroundService : LifecycleService() {
         settingsStorage.registerOnSharedPreferenceChangeListener(preferencesListener)
         cameraController = CameraController(this, this, TrackingRuntime.repository)
         cameraController?.start()
-        startGazeControlLoop()
-        if (android.provider.Settings.canDrawOverlays(this)) {
+        val calibrationMode = getSharedPreferences("newvision", MODE_PRIVATE)
+            .getBoolean("calibration_mode", false)
+        if (!calibrationMode) {
+            startGazeControlLoop()
+        }
+        if (!calibrationMode && android.provider.Settings.canDrawOverlays(this)) {
             // Keep the launcher control available even when the user leaves the app.
             // The cursor and the control button are separate overlays.
             runCatching {
