@@ -15,6 +15,15 @@ class EyeControlPlatform {
   Future<bool> isOverlayGranted() async =>
       await _channel.invokeMethod<bool>('overlay.isGranted') ?? false;
 
+  Future<bool> showFloatingControl() async =>
+      await _channel.invokeMethod<bool>('floating.show') ?? false;
+
+  Future<void> hideFloatingControl() =>
+      _channel.invokeMethod<void>('floating.hide');
+
+  Future<bool> isFloatingControlRunning() async =>
+      await _channel.invokeMethod<bool>('floating.isRunning') ?? false;
+
   Future<void> requestAccessibilitySettings() =>
       _channel.invokeMethod<void>('accessibility.request');
 
