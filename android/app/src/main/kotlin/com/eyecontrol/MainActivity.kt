@@ -95,13 +95,21 @@ class MainActivity : FlutterActivity() {
                                 // Keep calibration mode explicit so no dwell/overlay gesture
                                 // can accidentally activate while the user is looking at targets.
                                 val calibrationMode = call.argument<Boolean>("calibration") ?: false
-                                getSharedPreferences("newvision", MODE_PRIVATE)
-                                    .edit()
-                                    .putBoolean("calibration_mode", calibrationMode)
-                                    .apply()
-                                cameraRequested = true
-                                startTrackingService()
-                                result.success(null)
+                                if (!calibrationMode && !calibrationRepository.hasActiveModel()) {
+                                    result.error(
+                                        "CALIBRATION_REQUIRED",
+                                        "Complete the 9-point calibration before starting gaze control.",
+                                        null,
+                                    )
+                                } else {
+                                    getSharedPreferences("newvision", MODE_PRIVATE)
+                                        .edit()
+                                        .putBoolean("calibration_mode", calibrationMode)
+                                        .apply()
+                                    cameraRequested = true
+                                    startTrackingService()
+                                    result.success(null)
+                                }
                             }
                         }
                         "camera.stop" -> {
