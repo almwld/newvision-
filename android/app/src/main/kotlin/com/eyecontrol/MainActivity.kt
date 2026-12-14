@@ -105,6 +105,7 @@ class MainActivity : FlutterActivity() {
                                     getSharedPreferences("newvision", MODE_PRIVATE)
                                         .edit()
                                         .putBoolean("calibration_mode", calibrationMode)
+                                        .putBoolean("tracking_requested", true)
                                         .apply()
                                     cameraRequested = true
                                     startTrackingService()
@@ -117,6 +118,7 @@ class MainActivity : FlutterActivity() {
                             getSharedPreferences("newvision", MODE_PRIVATE)
                                 .edit()
                                 .putBoolean("calibration_mode", false)
+                                .putBoolean("tracking_requested", false)
                                 .apply()
                             stopTrackingService()
                             gazeRepository.reset()
@@ -325,8 +327,9 @@ class MainActivity : FlutterActivity() {
 
     override fun onResume() {
         super.onResume()
-        val calibrationMode = getSharedPreferences("newvision", MODE_PRIVATE)
-            .getBoolean("calibration_mode", false)
+        val preferences = getSharedPreferences("newvision", MODE_PRIVATE)
+        val calibrationMode = preferences.getBoolean("calibration_mode", false)
+        cameraRequested = preferences.getBoolean("tracking_requested", false)
         if (cameraRequested && !com.eyecontrol.service.TrackingForegroundService.isRunning) {
             startTrackingService()
         } else if (
