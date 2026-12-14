@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../platform/eye_control_platform.dart';
 
 class CalibrationPage extends StatefulWidget {
@@ -41,6 +42,7 @@ class _CalibrationPageState extends State<CalibrationPage> {
       await _platform.startCamera();
       await _captureTarget();
     } catch (error) {
+      await _platform.stopCamera().catchError((_) {});
       if (!mounted) return;
       setState(() {
         _running = false;
@@ -59,23 +61,28 @@ class _CalibrationPageState extends State<CalibrationPage> {
       if (_reading) return;
       _reading = true;
       ticks++;
-      final gaze = await _platform.latestGaze();
-      if (gaze != null && gaze['confidence'] is num && gaze['blinking'] != true) {
-        final confidence = (gaze['confidence'] as num).toDouble();
-        if (confidence >= 0.35 &&
-            gaze['leftIrisX'] is num &&
-            gaze['leftIrisY'] is num &&
-            gaze['rightIrisX'] is num &&
-            gaze['rightIrisY'] is num) {
-          _current.add({
-            'leftIrisX': (gaze['leftIrisX'] as num).toDouble(),
-            'leftIrisY': (gaze['leftIrisY'] as num).toDouble(),
-            'rightIrisX': (gaze['rightIrisX'] as num).toDouble(),
-            'rightIrisY': (gaze['rightIrisY'] as num).toDouble(),
-          });
+      try {
+        final gaze = await _platform.latestGaze();
+        if (gaze != null && gaze['confidence'] is num && gaze['blinking'] != true) {
+          final confidence = (gaze['confidence'] as num).toDouble();
+          if (confidence >= 0.35 &&
+              gaze['leftIrisX'] is num &&
+              gaze['leftIrisY'] is num &&
+              gaze['rightIrisX'] is num &&
+              gaze['rightIrisY'] is num) {
+            _current.add({
+              'leftIrisX': (gaze['leftIrisX'] as num).toDouble(),
+              'leftIrisY': (gaze['leftIrisY'] as num).toDouble(),
+              'rightIrisX': (gaze['rightIrisX'] as num).toDouble(),
+              'rightIrisY': (gaze['rightIrisY'] as num).toDouble(),
+            });
+          }
         }
+      } catch (error) {
+        _error = 'تعذرت قراءة بيانات العين: $error';
+      } finally {
+        _reading = false;
       }
-      _reading = false;
 
       if (ticks >= 20) {
         timer.cancel();
@@ -118,6 +125,7 @@ class _CalibrationPageState extends State<CalibrationPage> {
               );
             }
           } catch (error) {
+            await _platform.stopCamera().catchError((_) {});
             if (mounted) {
               setState(() {
                 _saving = false;
@@ -154,6 +162,13 @@ class _CalibrationPageState extends State<CalibrationPage> {
       appBar: AppBar(title: const Text('معايرة التحكم بالعين')),
       body: Stack(
         children: [
+          if (_running)
+            const Positioned.fill(
+              child: AndroidView(
+                viewType: 'com.eyecontrol/camera_preview',
+                creationParamsCodec: StandardMessageCodec(),
+              ),
+            ),
           Positioned.fill(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -161,11 +176,24 @@ class _CalibrationPageState extends State<CalibrationPage> {
                 children: [
                   Text(
                     _running ? 'انظر إلى النقطة دون تحريك الرأس' : 'عاير النظام للحصول على دقة أعلى',
-                    style: Theme.of(context).textTheme.titleLarge,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: _running ? Colors.white : null,
+                      shadows: _running
+                          ? const [Shadow(color: Colors.black87, blurRadius: 8)]
+                          : null,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 12),
-                  const Text('سيتم التقاط 9 نقاط ومعالجة البيانات محلياً.', textAlign: TextAlign.center),
+                  Text(
+                    _running
+                        ? 'الكاميرا الأمامية تعمل مباشرة. ثبّت نظرك على النقطة حتى تكتمل القراءة.'
+                        : 'سيتم التقاط 9 نقاط ومعالجة البيانات محلياً.',
+                    textAlign: TextAlign.center,
+                    style: _running
+                        ? const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)
+                        : null,
+                  ),
                   const Spacer(),
                   if (!_running)
                     FilledButton.icon(
