@@ -53,6 +53,7 @@ class _CalibrationPageState extends State<CalibrationPage> {
       await _platform.startCamera(forCalibration: true);
       await _captureTarget();
     } catch (error) {
+      await _platform.stopCamera().catchError((_) {});
       if (!mounted) return;
       setState(() {
         _running = false;
@@ -104,7 +105,7 @@ class _CalibrationPageState extends State<CalibrationPage> {
         _reading = false;
       }
 
-      if (ticks >= 20) {
+      if (ticks >= 40) {
         timer.cancel();
         final point = targets[_index];
         if (_current.length >= 8) {
@@ -134,7 +135,7 @@ class _CalibrationPageState extends State<CalibrationPage> {
           _error = 'لم يتم التقاط نظر ثابت. حاول مرة أخرى.';
           _running = false;
           _index = -1;
-          await _platform.stopCamera();
+          await _platform.stopCamera().catchError((_) {});
           if (!mounted) return;
           setState(() {});
           return;
@@ -157,6 +158,7 @@ class _CalibrationPageState extends State<CalibrationPage> {
               );
             }
           } catch (error) {
+            await _platform.stopCamera().catchError((_) {});
             if (mounted) {
               setState(() {
                 _saving = false;
