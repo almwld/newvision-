@@ -84,7 +84,7 @@ class _CalibrationPageState extends State<CalibrationPage> {
         _reading = false;
       }
 
-      if (ticks >= 20) {
+      if (ticks >= 40) {
         timer.cancel();
         final point = targets[_index];
         if (_current.length >= 8) {
@@ -187,7 +187,7 @@ class _CalibrationPageState extends State<CalibrationPage> {
                   const SizedBox(height: 12),
                   Text(
                     _running
-                        ? 'الكاميرا الأمامية تعمل مباشرة. ثبّت نظرك على النقطة حتى تكتمل القراءة.'
+                        ? 'الكاميرا الأمامية تعمل مباشرة. ثبّت نظرك على النقطة لمدة ثانيتين حتى تكتمل القراءة.'
                         : 'سيتم التقاط 9 نقاط ومعالجة البيانات محلياً.',
                     textAlign: TextAlign.center,
                     style: _running
