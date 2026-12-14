@@ -23,6 +23,7 @@ class FloatingButtonReceiver : BroadcastReceiver() {
             FloatingButtonService.ACTION_EMERGENCY -> {
                 context.stopService(Intent(context, TrackingForegroundService::class.java))
                 context.stopService(Intent(context, OverlayCursorService::class.java))
+                context.stopService(Intent(context, FloatingButtonService::class.java))
             }
             FloatingButtonService.ACTION_TAP_CENTER -> {
                 val service = TouchAccessibilityService.getInstance()
