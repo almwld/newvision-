@@ -156,13 +156,16 @@ class FloatingButtonService : Service() {
             y = 300
         }
 
-        imageView.setOnTouchListener(FloatingTouchListener(panel))
+        imageView.setOnTouchListener(FloatingTouchListener(panel, container))
         windowManager.addView(container, params)
         floatingView = container
         Log.d(TAG, "Floating control added")
     }
 
-    private inner class FloatingTouchListener(private val panel: View) : View.OnTouchListener {
+    private inner class FloatingTouchListener(
+        private val panel: View,
+        private val windowRoot: View,
+    ) : View.OnTouchListener {
         private var initX = 0
         private var initY = 0
         private var touchX = 0f
@@ -189,7 +192,7 @@ class FloatingButtonService : Service() {
                     if (dragging) {
                         p.x = initX + dx.toInt()
                         p.y = initY + dy.toInt()
-                        windowManager.updateViewLayout(v, p)
+                        windowManager.updateViewLayout(windowRoot, p)
                     }
                     return true
                 }
