@@ -14,10 +14,14 @@ class FloatingButtonReceiver : BroadcastReceiver() {
                 if (TrackingForegroundService.isRunning) {
                     context.stopService(Intent(context, TrackingForegroundService::class.java))
                 } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                    ContextCompat.startForegroundService(
-                        context,
-                        Intent(context, TrackingForegroundService::class.java),
-                    )
+                    runCatching {
+                        ContextCompat.startForegroundService(
+                            context,
+                            Intent(context, TrackingForegroundService::class.java),
+                        )
+                    }.onFailure { error ->
+                        android.util.Log.e("FloatingBtn", "Unable to restart camera tracking from overlay", error)
+                    }
                 }
             }
             FloatingButtonService.ACTION_EMERGENCY -> {
