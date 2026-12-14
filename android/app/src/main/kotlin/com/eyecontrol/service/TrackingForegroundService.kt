@@ -47,6 +47,7 @@ class TrackingForegroundService : LifecycleService() {
     private lateinit var hapticFeedback: HapticFeedback
     private lateinit var preferencesListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener
     private lateinit var currentSettings: GazeZoneSettings
+    private var calibrationMode: Boolean = false
 
     override fun onCreate() {
         super.onCreate()
@@ -78,7 +79,7 @@ class TrackingForegroundService : LifecycleService() {
         settingsStorage.registerOnSharedPreferenceChangeListener(preferencesListener)
         cameraController = CameraController(this, this, TrackingRuntime.repository)
         cameraController?.start()
-        val calibrationMode = getSharedPreferences("newvision", MODE_PRIVATE)
+        calibrationMode = getSharedPreferences("newvision", MODE_PRIVATE)
             .getBoolean("calibration_mode", false)
         if (!calibrationMode) {
             startGazeControlLoop()
@@ -200,7 +201,9 @@ class TrackingForegroundService : LifecycleService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        return Service.START_STICKY
+        // A calibration session is user-scoped and must not silently restart after
+        // the calibration screen/process has gone away.
+        return if (calibrationMode) Service.START_NOT_STICKY else Service.START_STICKY
     }
 
     override fun onBind(intent: Intent): IBinder? = super.onBind(intent)
