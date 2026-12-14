@@ -142,7 +142,7 @@ class TrackingPage extends StatelessWidget {
                 Text(
                   context.watch<TrackingProvider>().error!,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.red),
+                  style: const TextStyle(color: Colors.red),
                 ),
               ],
               const SizedBox(height: 32),
