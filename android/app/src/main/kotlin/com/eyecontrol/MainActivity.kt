@@ -50,6 +50,10 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        flutterEngine.platformViewsController.registry.registerViewFactory(
+            "com.eyecontrol/camera_preview",
+            com.eyecontrol.data.camera.CameraPreviewFactory(),
+        )
         EventChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.eyecontrol/gaze_screen_point",
