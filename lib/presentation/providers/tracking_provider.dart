@@ -3,14 +3,18 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import '../../data/datasources/native_bridge.dart';
 import '../../data/models/gaze_sample_model.dart';
+import '../../services/gaze_fusion_service.dart';
 
 class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
   TrackingProvider({NativeBridge? bridge}) : _bridge = bridge ?? NativeBridge() {
     WidgetsBinding.instance.addObserver(this);
+    _fusionLoad = _fusion.load();
     unawaited(refreshCalibrationState());
   }
 
   final NativeBridge _bridge;
+  final GazeFusionService _fusion = GazeFusionService.instance;
+  late final Future<void> _fusionLoad;
   StreamSubscription<Map<String, dynamic>>? _subscription;
   GazeSampleModel? _latest;
   bool _running = false;
@@ -31,8 +35,10 @@ class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
   String? get error => _error;
 
   Future<void> refreshCalibrationState() async {
+    await _fusionLoad;
     try {
-      _calibrated = await _bridge.isCalibrationReady();
+      final nativeReady = await _bridge.isCalibrationReady();
+      _calibrated = nativeReady && _fusion.isCalibrated;
     } catch (_) {
       _calibrated = false;
     }
@@ -53,15 +59,46 @@ class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
 
     try {
-      _calibrated = await _bridge.isCalibrationReady();
+      await _fusionLoad;
+      final nativeReady = await _bridge.isCalibrationReady();
+      _calibrated = nativeReady && _fusion.isCalibrated;
       if (!_calibrated) {
-        _error = 'أكمل معايرة النظر ذات النقاط التسع قبل بدء التحكم خارج التطبيق.';
+        _error = 'أكمل معايرة النظر ذات النقاط التسع بعد تحديث محرك الدمج قبل بدء التحكم خارج التطبيق.';
         return;
       }
       final previousSubscription = _subscription;
       _subscription = _bridge.screenPoints.listen((map) {
         _lastSampleAt = DateTime.now();
-        _latest = GazeSampleModel.fromMap(map);
+        final sample = GazeSampleModel.fromMap(map);
+        final yaw = sample.yawDegrees;
+        final pitch = sample.pitchDegrees;
+        if (_fusion.isCalibrated &&
+            yaw != null &&
+            pitch != null &&
+            _screenWidthPx > 0 &&
+            _screenHeightPx > 0) {
+          final fused = _fusion.map(
+            yawDegrees: yaw,
+            pitchDegrees: pitch,
+            width: _screenWidthPx.toDouble(),
+            height: _screenHeightPx.toDouble(),
+            confidence: sample.gazeConfidence ?? sample.confidence,
+          );
+          _latest = GazeSampleModel(
+            xPx: fused.x,
+            yPx: fused.y,
+            confidence: fused.confidence,
+            isBlinking: sample.isBlinking,
+            timestampNs: sample.timestampNs,
+            yawDegrees: yaw,
+            pitchDegrees: pitch,
+            gazeConfidence: sample.gazeConfidence,
+          );
+        } else {
+          // Keep the native calibrated projection as a safe fallback for
+          // older devices/frames that do not publish raw yaw/pitch.
+          _latest = sample;
+        }
         notifyListeners();
       });
       await previousSubscription?.cancel();
