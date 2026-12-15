@@ -15,6 +15,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 class TrackingPreviewPlatformView(context: Context) : PlatformView {
     private val previewView = PreviewView(context).apply {
         scaleType = PreviewView.ScaleType.FILL_CENTER
+        // Mirror the front-camera preview like a selfie view; analysis frames
+        // remain unchanged for the gaze model.
+        scaleX = -1f
         implementationMode = PreviewView.ImplementationMode.PERFORMANCE
         contentDescription = "معاينة الكاميرا الأمامية لتتبع النظر"
     }
