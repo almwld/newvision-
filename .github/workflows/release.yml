@@ -16,7 +16,7 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.22.0'
+          flutter-version: '3.47.7'
           channel: stable
       - name: Install dependencies
         run: flutter pub get
@@ -24,7 +24,7 @@ jobs:
         run: echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
       - uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: '8.4'
+          gradle-version: '8.14.3'
       - name: Fetch and verify MediaPipe model
         run: bash scripts/fetch_face_landmarker.sh
       - name: Decode release keystore
