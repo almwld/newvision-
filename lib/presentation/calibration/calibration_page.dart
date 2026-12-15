@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../platform/eye_control_platform.dart';
+import '../../services/gaze_fusion_service.dart';
 
 class CalibrationPage extends StatefulWidget {
   const CalibrationPage({super.key, EyeControlPlatform? platform}) : _platform = platform;
@@ -170,6 +171,26 @@ class _CalibrationPageState extends State<CalibrationPage> {
           setState(() => _saving = true);
           try {
             await _platform.fitCalibration(_samples);
+            final hasCompleteAngles = _samples.length == targets.length &&
+                _samples.every((sample) =>
+                    sample['yawDegrees']?.isFinite == true &&
+                    sample['pitchDegrees']?.isFinite == true);
+            if (hasCompleteAngles) {
+              final fusion = GazeFusionService.instance;
+              await fusion.load();
+              await fusion.fit(
+                samples: _samples.map((sample) => GazeCalibrationSample(
+                  yawDegrees: sample['yawDegrees']!,
+                  pitchDegrees: sample['pitchDegrees']!,
+                  targetX: sample['targetX']!,
+                  targetY: sample['targetY']!,
+                )).toList(growable: false),
+              );
+            } else {
+              throw StateError(
+                'لم تصل زوايا النظر التسع كاملة؛ لم يتم تفعيل معايرة GazeFusion.',
+              );
+            }
             await _platform.stopCamera();
             if (mounted) {
               setState(() {
