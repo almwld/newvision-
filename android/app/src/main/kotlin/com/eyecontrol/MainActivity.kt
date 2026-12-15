@@ -65,6 +65,7 @@ class MainActivity : FlutterActivity() {
                 gazeEventJob = lifecycleScope.launch {
                     gazeRepository.latestScreenPoint().collectLatest { point ->
                         if (point != null) {
+                            val raw = gazeRepository.latest.value
                             events?.success(
                                 mapOf(
                                     "xPx" to point.xPx.toDouble(),
@@ -72,6 +73,9 @@ class MainActivity : FlutterActivity() {
                                     "confidence" to point.confidence.toDouble(),
                                     "isBlinking" to point.isBlinking,
                                     "timestampNs" to point.timestampNs,
+                                    "yawDegrees" to raw?.yawDegrees?.toDouble(),
+                                    "pitchDegrees" to raw?.pitchDegrees?.toDouble(),
+                                    "gazeConfidence" to raw?.gazeConfidence?.toDouble(),
                                 ),
                             )
                         }
