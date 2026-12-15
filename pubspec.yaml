@@ -3,7 +3,7 @@ description: Production-grade on-device eye control for Android
 version: 1.0.0+1
 publish_to: 'none'
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: '>=3.6.0 <4.0.0'
   flutter: ">=3.22.0"
 dependencies:
   flutter:
@@ -21,6 +21,10 @@ dependencies:
   logger: ^2.4.0
   go_router: ^14.6.2
   fl_chart: ^0.68.0
+  sensors_plus: ^6.0.1
+  camera: ^0.11.2+1
+  face_detection_tflite: 6.2.8
+  tflite_flutter: ^0.12.1
 dev_dependencies:
   flutter_lints: ^4.0.0
   build_runner: ^2.4.11
