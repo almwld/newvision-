@@ -5,6 +5,9 @@ class GazeSampleModel {
     required this.confidence,
     required this.isBlinking,
     required this.timestampNs,
+    this.yawDegrees,
+    this.pitchDegrees,
+    this.gazeConfidence,
   });
 
   final double xPx;
@@ -12,6 +15,9 @@ class GazeSampleModel {
   final double confidence;
   final bool isBlinking;
   final int timestampNs;
+  final double? yawDegrees;
+  final double? pitchDegrees;
+  final double? gazeConfidence;
 
   factory GazeSampleModel.fromMap(Map<String, dynamic> map) {
     return GazeSampleModel(
@@ -20,6 +26,9 @@ class GazeSampleModel {
       confidence: (map['confidence'] as num).toDouble(),
       isBlinking: map['isBlinking'] == true,
       timestampNs: (map['timestampNs'] as num).toInt(),
+      yawDegrees: (map['yawDegrees'] as num?)?.toDouble(),
+      pitchDegrees: (map['pitchDegrees'] as num?)?.toDouble(),
+      gazeConfidence: (map['gazeConfidence'] as num?)?.toDouble(),
     );
   }
 
@@ -29,5 +38,8 @@ class GazeSampleModel {
         'confidence': confidence,
         'isBlinking': isBlinking,
         'timestampNs': timestampNs,
+        if (yawDegrees != null) 'yawDegrees': yawDegrees,
+        if (pitchDegrees != null) 'pitchDegrees': pitchDegrees,
+        if (gazeConfidence != null) 'gazeConfidence': gazeConfidence,
       };
 }
