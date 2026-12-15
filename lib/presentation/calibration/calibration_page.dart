@@ -31,6 +31,8 @@ class _CalibrationPageState extends State<CalibrationPage> {
   final List<Map<String, double>> _current = [];
   final List<Map<String, double>> _currentAngles = [];
   bool _reading = false;
+  bool _cameraReady = false;
+  bool _cameraStarting = false;
 
   @override
   void initState() {
@@ -38,8 +40,28 @@ class _CalibrationPageState extends State<CalibrationPage> {
     // The nine targets must cover the same coordinate space used by Android
     // Accessibility gestures and the system-wide gaze cursor.
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
+    // Start the front-camera preview as soon as calibration opens, not only
+    // after the user presses the calibration button.
+    unawaited(_ensureCameraPreview());
   }
 
+
+  Future<void> _ensureCameraPreview() async {
+    if (_cameraReady || _cameraStarting) return;
+    if (mounted) setState(() { _cameraStarting = true; _error = null; });
+    try {
+      await _platform.startCamera(forCalibration: true);
+      if (!mounted) return;
+      setState(() { _cameraReady = true; _cameraStarting = false; });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _cameraStarting = false;
+        _cameraReady = false;
+        _error = 'تعذر تشغيل الكاميرا الأمامية. تحقق من إذن الكاميرا ثم أعد المحاولة. $error';
+      });
+    }
+  }
 
   Future<void> _start() async {
     setState(() {
@@ -50,7 +72,10 @@ class _CalibrationPageState extends State<CalibrationPage> {
     });
 
     try {
-      await _platform.startCamera(forCalibration: true);
+      if (!_cameraReady) {
+        await _ensureCameraPreview();
+        if (!_cameraReady) throw StateError('الكاميرا غير جاهزة. اسمح باستخدام الكاميرا ثم أعد المحاولة.');
+      }
       await _captureTarget();
     } catch (error) {
       if (!mounted) return;
@@ -180,7 +205,7 @@ class _CalibrationPageState extends State<CalibrationPage> {
   @override
   void dispose() {
     _timer?.cancel();
-    if (_running) {
+    if (_cameraReady || _running) {
       unawaited(_platform.stopCamera());
     }
     unawaited(SystemChrome.setEnabledSystemUIMode(
@@ -214,11 +239,17 @@ class _CalibrationPageState extends State<CalibrationPage> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 12),
+                  Text(
+                    _cameraReady ? 'الكاميرا الأمامية تعمل — ضع وجهك داخل الإطار' : (_cameraStarting ? 'جارٍ تشغيل الكاميرا الأمامية…' : 'معاينة الكاميرا الأمامية بانتظار الإذن'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _cameraReady ? Colors.lightGreenAccent : Colors.white),
+                  ),
+                  const SizedBox(height: 8),
                   const Text('سيتم التقاط 9 نقاط ومعالجة البيانات محلياً.', textAlign: TextAlign.center),
                   const Spacer(),
                   if (!_running)
                     FilledButton.icon(
-                      onPressed: _saving ? null : _start,
+                      onPressed: (_saving || _cameraStarting) ? null : _start,
                       icon: const Icon(Icons.tune),
                       label: const Text('بدء المعايرة'),
                     ),
